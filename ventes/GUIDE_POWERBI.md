@@ -1,6 +1,6 @@
 # Guide de construction du tableau de bord Power BI (ventes)
 
-Ce guide permet de monter le tableau de bord dans Power BI Desktop à partir du fichier `data/ventes.csv`. Compte environ vingt minutes. À la fin, enregistrez le `.pbix` dans ce dossier et exportez deux ou trois captures dans `captures/`.
+Ce guide documente, étape par étape, le montage du tableau de bord sous Power BI Desktop à partir du fichier `data/ventes.csv`.
 
 ## 1. Importer les données
 
@@ -81,4 +81,4 @@ Mettre en forme : sélectionner `CA`, `Marge`, `Cout total`, `Panier moyen` > fo
 1. Enregistrer sous `dashboard-ventes.pbix` dans ce dossier.
 2. **Fichier** > **Exporter** > **PDF**, ou faire deux ou trois captures d'écran des pages, à placer dans `captures/`.
 
-Le dépôt contiendra alors : le jeu de données, le générateur, ce guide, le `.pbix` et les captures.
+Le dépôt réunit le jeu de données, le générateur, ce guide, le fichier Power BI et les captures du rendu.

@@ -26,15 +26,15 @@ Les mesures sont écrites en DAX (CA, marge, taux de marge, CA de l'année préc
 
 ## Comment c'est construit
 
-Le fichier `GUIDE_POWERBI.md` détaille tout le montage pas à pas : import du CSV, table de dates, relations, mesures DAX et visuels. Le fichier Power BI (`.pbix`) et les captures d'écran du rendu sont ajoutés une fois le tableau monté.
+Le fichier `GUIDE_POWERBI.md` détaille tout le montage pas à pas : import du CSV, table de dates, relations, mesures DAX et visuels. Le fichier Power BI (`.pbix`) et les captures du rendu accompagnent le guide dans ce dépôt.
 
 ## Contenu du dossier
 
 - `src/generer_ventes.py` : le générateur de données.
 - `data/ventes.csv` : le jeu de données.
 - `GUIDE_POWERBI.md` : le guide de construction du tableau de bord.
-- `dashboard-ventes.pbix` : le fichier Power BI (à ajouter).
-- `captures/` : captures d'écran du rendu (à ajouter).
+- `dashboard-ventes.pbix` : le fichier Power BI.
+- `captures/` : les captures d'écran du rendu.
 
 ## Stack technique
 

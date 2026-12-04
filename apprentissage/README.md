@@ -33,8 +33,8 @@ Deux pages :
 - `src/generer_apprentissage.py` : le générateur de données.
 - `data/apprentissage.csv` : le jeu de données.
 - `GUIDE_POWERBI.md` : le guide de construction.
-- `dashboard-apprentissage.pbix` : le fichier Power BI (à ajouter).
-- `captures/` : captures d'écran du rendu (à ajouter).
+- `dashboard-apprentissage.pbix` : le fichier Power BI.
+- `captures/` : les captures d'écran du rendu.
 
 ## Stack technique
 

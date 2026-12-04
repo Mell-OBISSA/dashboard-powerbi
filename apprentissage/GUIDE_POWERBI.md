@@ -1,6 +1,6 @@
 # Guide de construction du tableau de bord Power BI (apprentissage)
 
-Ce guide permet de monter le tableau de bord dans Power BI Desktop à partir du fichier `data/apprentissage.csv`. Il suit des indicateurs du suivi de contrats d'apprentissage : volume, taux de rupture, féminisation, âge, prise en charge.
+Ce guide documente, étape par étape, le montage du tableau de bord sous Power BI Desktop à partir du fichier `data/apprentissage.csv`. Il suit des indicateurs du suivi de contrats d'apprentissage : volume, taux de rupture, féminisation, âge, prise en charge.
 
 ## 1. Importer les données
 
