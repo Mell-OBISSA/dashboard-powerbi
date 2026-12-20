@@ -1,0 +1,56 @@
+{
+  "name": "Portfolio Mell OBISSA",
+  "dataColors": [
+    "#2F6DB5",
+    "#2BA39A",
+    "#E0823D",
+    "#30507D",
+    "#7A8699",
+    "#C0552F",
+    "#1C3B5A",
+    "#9AA7B8"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#2D3748",
+  "tableAccent": "#2F6DB5",
+  "good": "#2BA39A",
+  "neutral": "#7A8699",
+  "bad": "#C0552F",
+  "maximum": "#1C3B5A",
+  "minimum": "#C9DAF0",
+  "textClasses": {
+    "title": { "fontFace": "Segoe UI Semibold", "fontSize": 13, "color": "#1A202C" },
+    "header": { "fontFace": "Segoe UI Semibold", "fontSize": 11, "color": "#1A202C" },
+    "label": { "fontFace": "Segoe UI", "fontSize": 10, "color": "#2D3748" },
+    "callout": { "fontFace": "Segoe UI Semibold", "fontSize": 32, "color": "#1F6DB5" }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#E2E8F0" } }, "radius": 10 }],
+        "visualHeader": [{ "show": true }],
+        "dropShadow": [{ "show": true, "color": { "solid": { "color": "#000000" } }, "transparency": 92, "position": "Outer", "preset": "Custom", "shadowSpread": 3, "shadowBlur": 10, "angle": 90, "shadowDistance": 2 }],
+        "title": [{
+          "show": true,
+          "fontColor": { "solid": { "color": "#1A202C" } },
+          "background": { "solid": { "color": "#FFFFFF" } },
+          "alignment": "left",
+          "fontSize": 12,
+          "fontFamily": "Segoe UI Semibold"
+        }]
+      }
+    },
+    "card": {
+      "*": {
+        "labels": [{ "color": { "solid": { "color": "#1F6DB5" } }, "fontSize": 30, "fontFamily": "Segoe UI Semibold" }],
+        "categoryLabels": [{ "color": { "solid": { "color": "#718096" } }, "fontSize": 11, "fontFamily": "Segoe UI" }]
+      }
+    },
+    "slicer": {
+      "*": {
+        "header": [{ "fontColor": { "solid": { "color": "#1A202C" } }, "fontFamily": "Segoe UI Semibold", "fontSize": 11 }]
+      }
+    }
+  }
+}

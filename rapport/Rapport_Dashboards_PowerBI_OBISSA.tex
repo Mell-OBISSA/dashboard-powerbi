@@ -1,0 +1,455 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{babel}
+\babelprovide[import,main]{french}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{textcomp}
+
+\newcommand{\og}{«~}
+\newcommand{\fg}{~»}
+
+\definecolor{violet}{HTML}{6C5CE7}
+\definecolor{gris}{HTML}{F5F6FA}
+\definecolor{texte}{HTML}{2B2D42}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{gris},
+  frame=single, rulecolor=\color{gris},
+  breaklines=true, columns=fullflexible,
+  keepspaces=true, showstringspaces=false,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ç}{{\c c}}1
+}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlist{itemsep=0.2em}
+
+\begin{document}
+
+\begin{minipage}{0.5\textwidth}
+\includegraphics[height=1.6cm]{logos/logo_uca.png}
+\end{minipage}%
+\begin{minipage}{0.5\textwidth}
+\raggedleft
+\includegraphics[height=1.6cm]{logos/logo_iut.png}
+\end{minipage}
+
+\vspace{1cm}
+
+\begin{center}
+{\LARGE\bfseries\color{texte} Deux tableaux de bord sous Power BI}
+
+\vspace{0.3cm}
+{\large Ventes et suivi des contrats d'apprentissage}
+
+\vspace{0.5cm}
+Mell Florda OBISSA \enspace\textbar\enspace BUT3 Sciences des Données \enspace\textbar\enspace parcours VCOD\\
+IUT Clermont Auvergne\\
+Projet personnel\\
+\href{https://github.com/Mell-OBISSA/dashboard-powerbi}{github.com/Mell-OBISSA/dashboard-powerbi}
+\end{center}
+
+\vspace{0.6cm}
+
+\tableofcontents
+
+\newpage
+
+\section{Pourquoi ce projet}
+
+C'est un projet personnel, que j'ai fait pour m'exercer. Je maîtrise Power BI, au même titre qu'Apache Superset que j'utilise en alternance. Ici, je voulais mener un rapport Power BI complet sur mes propres données, de l'import jusqu'au rendu final, et avoir un fichier \texttt{.pbix} à montrer dans mon portfolio GitHub.
+
+Je me suis fixé un niveau de finition précis : un bandeau de titre, des filtres alignés en haut, des tuiles d'indicateurs, trois graphiques sur une ligne et un tableau de détail en bas. Les deux outils ont une logique différente : dans Superset, les calculs se font surtout en SQL sur les jeux de données, alors que dans Power BI ils passent par Power Query et par les mesures DAX.
+
+J'ai fait deux tableaux de bord :
+\begin{itemize}
+  \item un tableau de bord \textbf{Ventes}, sur un historique commercial de trois ans (2023 à 2025) ;
+  \item un tableau de bord \textbf{Apprentissage}, sur le suivi de contrats d'apprentissage de 2022 à 2025. Ce sujet vient directement de mon domaine de travail chez FormaSup Auvergne.
+\end{itemize}
+
+Les deux reposent sur des données synthétiques que j'ai générées moi-même en Python (je détaille comment dans la partie suivante). Je ne publie aucune donnée réelle d'entreprise ni d'organisme de formation. Chaque tableau de bord existe aussi en version web (une page HTML avec Chart.js), pour pouvoir montrer le rendu sans ouvrir Power BI.
+
+\section{D'où viennent les données}
+
+\subsection{Le choix de générer mes propres données}
+
+Les données de ces deux tableaux de bord ne viennent d'aucune base existante : je les ai \textbf{générées moi-même avec un script Python}, un script par tableau de bord. J'ai fait ce choix pour trois raisons :
+\begin{itemize}
+  \item \textbf{la confidentialité} : je ne peux pas publier les données de mon alternance (contrats, apprentis, entreprises), et je ne veux publier aucune donnée réelle sur GitHub ;
+  \item \textbf{le contrôle} : un jeu de données public tout fait ne m'aurait pas permis de choisir ce que je voulais montrer (saisonnalité, écarts de marge entre catégories, rupture qui dépend du niveau, etc.) ;
+  \item \textbf{la reproductibilité} : n'importe qui peut relancer le script et retrouver exactement le même fichier.
+\end{itemize}
+
+Ce sont donc des données \textbf{synthétiques} (fictives), mais construites avec des règles réalistes. Les chiffres des tableaux de bord montrent que les indicateurs et les visuels fonctionnent, ils ne décrivent pas une vraie entreprise.
+
+\subsection{Le principe commun aux deux générateurs}
+
+Les deux scripts suivent la même méthode :
+\begin{enumerate}
+  \item je fixe une \textbf{graine aléatoire}, pour que le tirage soit toujours le même :
+\begin{lstlisting}
+rng = np.random.default_rng(2026)
+\end{lstlisting}
+  \item je décris le \og monde\fg{} dans des dictionnaires Python : les régions, les catégories et leurs produits avec un prix, les niveaux de diplôme avec un taux de rupture, etc. ;
+  \item une boucle crée les lignes une par une (4\,200 commandes ou 5\,000 contrats). Pour chaque ligne, je tire les valeurs avec des probabilités choisies (\texttt{rng.choice} avec un paramètre \texttt{p}), des lois normales (\texttt{rng.normal}) ou de Poisson (\texttt{rng.poisson}) ;
+  \item je mets toutes les lignes dans un DataFrame pandas et je l'écris en CSV avec \texttt{to\_csv} ;
+  \item le script affiche quelques chiffres de contrôle à la fin, pour vérifier que le résultat est cohérent avant de l'importer dans Power BI.
+\end{enumerate}
+
+Pour refaire les fichiers, il suffit de lancer, depuis le dossier \texttt{src/} :
+\begin{lstlisting}
+python generer_ventes.py          # écrit ventes.csv
+python generer_apprentissage.py   # écrit apprentissage.csv
+\end{lstlisting}
+
+\subsection{Les ventes, étape par étape}
+
+\textbf{1. Le catalogue.} Trois catégories, chacune avec des sous-catégories et des produits, et un prix de base par produit :
+\begin{lstlisting}
+CATALOGUE = {
+    "Informatique": {
+        "Ordinateurs": [("Ordinateur portable", 850), ("Ordinateur fixe", 700)],
+        "Peripheriques": [("Ecran 27 pouces", 220), ("Clavier mecanique", 90), ("Souris", 35)],
+        "Reseau": [("Routeur Wi-Fi", 120), ("Switch 8 ports", 160)],
+    },
+    "Mobilier": { ... },      # bureaux, sièges, rangement
+    "Fournitures": { ... },   # papeterie, consommables, petit matériel
+}
+\end{lstlisting}
+Il y a aussi huit régions françaises et trois segments de clientèle (Entreprise, Administration, Particulier).
+
+\textbf{2. La date de commande.} L'année est tirée avec des poids croissants pour simuler une croissance (28\,\% en 2023, 34\,\% en 2024, 38\,\% en 2025). Le mois est tiré avec un poids par mois, plus faible en été et plus fort en fin d'année :
+\begin{lstlisting}
+annee = rng.choice([2023, 2024, 2025], p=[0.28, 0.34, 0.38])
+base = [0.7, 0.7, 0.9, 0.95, 1.0, 1.0, 0.8, 0.75, 1.1, 1.15, 1.3, 1.4]
+mois = rng.choice(range(1, 13), p=base / sum(base))
+\end{lstlisting}
+
+\textbf{3. Le produit.} La catégorie est tirée avec des poids (42\,\% informatique, 30\,\% mobilier, 28\,\% fournitures), puis une sous-catégorie et un produit au hasard dans cette catégorie.
+
+\textbf{4. La quantité, la remise et le prix.} La quantité suit une loi de Poisson : en moyenne plus d'articles pour les produits à moins de 100\,\texteuro{} que pour les ordinateurs. La remise vaut 0, 5, 10 ou 15\,\%, sans remise dans la majorité des cas. Le prix unitaire varie de quelques pourcents autour du prix de base. Le montant de la vente est alors :
+\begin{lstlisting}
+ventes = quantite * prix_unitaire * (1 - remise)
+\end{lstlisting}
+
+\textbf{5. Le coût et la marge.} Chaque catégorie a son taux de marge (22\,\% en informatique, 35\,\% en mobilier, 45\,\% en fournitures). Le coût est calculé à partir de ce taux avec un peu de bruit, puis la marge est recalculée en fin de script comme \texttt{ventes - cout}. Les trois colonnes sont donc toujours cohérentes entre elles.
+
+\textbf{6. L'identifiant de commande.} Les lignes sont triées par date et reçoivent un identifiant \texttt{CMD-10000}, \texttt{CMD-10001}\dots{} Deux lignes consécutives partagent le même identifiant, comme une commande qui contient deux produits.
+
+Voici les premières lignes du fichier obtenu :
+\begin{lstlisting}
+commande_id,date_commande,region,segment,categorie,sous_categorie,produit,quantite,remise,ventes,cout,marge
+CMD-10000,2023-01-01,Auvergne-Rhone-Alpes,Entreprise,Mobilier,Rangement,Armoire metallique,3,0.0,684.72,441.38,243.34
+CMD-10000,2023-01-01,Occitanie,Particulier,Mobilier,Rangement,Armoire metallique,2,0.05,447.69,286.02,161.67
+CMD-10001,2023-01-02,Provence-Alpes-Cote d'Azur,Administration,Fournitures,Consommables,Toner laser,4,0.1,280.62,155.56,125.06
+\end{lstlisting}
+
+Au final : 4\,200 lignes, du 1\textsuperscript{er} janvier 2023 au 27 décembre 2025, pour un chiffre d'affaires total de 1\,904\,430\,\texteuro{} et une marge de 518\,211\,\texteuro{}. Ce sont exactement les valeurs qu'affichent les tuiles du tableau de bord, ce qui m'a servi de contrôle après l'import.
+
+\subsection{L'apprentissage, étape par étape}
+
+Pour ce jeu de données, je me suis appuyé sur ce que je connais du suivi des contrats en alternance : niveaux de diplôme, OPCO, ruptures, prise en charge (NPEC).
+
+\textbf{1. Les niveaux de diplôme.} Chaque niveau a une part de contrats, un taux de rupture de base et une prise en charge moyenne :
+\begin{lstlisting}
+NIVEAUX = {
+    "Niveau 3 (CAP)":               (0.12, 0.26, 7200),
+    "Niveau 4 (Bac)":               (0.18, 0.22, 7000),
+    "Niveau 5 (BTS, BUT 1-2)":      (0.28, 0.17, 7800),
+    "Niveau 6 (Licence, BUT 3)":    (0.24, 0.12, 8200),
+    "Niveau 7 (Master, ingenieur)": (0.18, 0.08, 9000),
+}
+#  (part des contrats, taux de rupture de base, NPEC moyen en euros)
+\end{lstlisting}
+Chaque niveau a deux ou trois formations (CAP Cuisine, BTS SIO, BUT Sciences des données, Master Data, etc.).
+
+\textbf{2. L'année, la région et l'OPCO.} L'année est tirée entre 2022 et 2025 (20\,\%, 26\,\%, 28\,\%, 26\,\%). La région (six régions) et l'OPCO (OPCO 2i, Atlas, Akto, OPCO EP, Constructys) sont tirés au hasard.
+
+\textbf{3. Le genre.} La probabilité d'être une femme dépend de la formation, pour reproduire les écarts de féminisation qu'on voit dans la réalité : 12\,\% en bac pro systèmes numériques, 16\,\% en BUT informatique, 55\,\% en master management, 64\,\% en BTS comptabilité.
+
+\textbf{4. L'âge.} Il est tiré selon une loi normale autour d'un âge de base qui monte avec le niveau (18 ans en CAP, 23 ans en niveau 7), avec un écart-type de 2,5 ans, et borné entre 16 et 35 ans.
+
+\textbf{5. Le statut du contrat.} C'est la règle la plus importante. Le taux de rupture de base du niveau est augmenté de 20\,\% pour les apprentis de moins de 19 ans. On tire ensuite si le contrat est rompu. S'il ne l'est pas, il est \og Terminé\fg{} pour les années 2022 et 2023 et \og En cours\fg{} pour 2024 et 2025 :
+\begin{lstlisting}
+tx_rupture = tx_base * (1.2 if age < 19 else 1.0)
+if rng.random() < tx_rupture:
+    statut = "Rompu"
+else:
+    statut = "Termine" if annee <= 2023 else "En cours"
+rompu = 1 if statut == "Rompu" else 0
+\end{lstlisting}
+
+\textbf{6. La RQTH et la prise en charge.} Environ 3,5\,\% des contrats ont une reconnaissance RQTH. Le NPEC est tiré autour de la valeur moyenne du niveau (écart-type de 600\,\texteuro{}), entre 4\,000 et 11\,000\,\texteuro{}.
+
+Les premières lignes du fichier :
+\begin{lstlisting}
+contrat_id,annee,niveau,formation,region,opco,genre,age,rqth,statut,rompu,npec
+APP-100000,2022,"Niveau 6 (Licence, BUT 3)",Licence pro Data,Occitanie,OPCO 2i,Homme,20,Non,Termine,0,8039.0
+APP-100001,2023,"Niveau 7 (Master, ingenieur)",Cycle ingenieur informatique,Grand Est,Constructys,Homme,22,Non,Termine,0,8758.0
+APP-100002,2023,Niveau 4 (Bac),Bac pro Commerce,Ile-de-France,Constructys,Femme,18,Oui,Termine,0,8095.0
+\end{lstlisting}
+
+Au final : 5\,000 contrats, dont 873 rompus, 1\,917 terminés et 2\,210 en cours. Le taux de rupture global vaut donc $873 / 5\,000 = 17{,}5\,\%$, la valeur affichée sur la tuile du tableau de bord.
+
+\subsection{Ce qu'il faut garder en tête}
+
+Comme je fixe moi-même les règles, certains visuels montrent simplement ce que j'ai mis dans le générateur. Par exemple, le taux de rupture baisse avec le niveau parce que je l'ai voulu ainsi, et il varie peu d'un OPCO à l'autre parce que l'OPCO est tiré au hasard. C'est voulu : le but était d'avoir des données assez réalistes pour construire et tester les tableaux de bord, et de vérifier que chaque visuel retrouve bien les règles de départ.
+
+
+\section{Préparation dans Power Query}
+
+\subsection{Le problème du séparateur décimal}
+
+En important \texttt{ventes.csv}, les colonnes de montants (\texttt{ventes}, \texttt{cout}, \texttt{marge}, \texttt{remise}) sont arrivées en texte. Le CSV utilise le point comme séparateur décimal, alors que Power BI, réglé en français, attend une virgule. Résultat : les sommes ne marchaient pas.
+
+Je l'ai corrigé dans l'étape \og Type modifié\fg{} en donnant à \texttt{Table.TransformColumnTypes} un troisième argument, la culture \texttt{"en-US"}. Power Query lit alors les nombres avec un point :
+
+\begin{lstlisting}
+= Table.TransformColumnTypes(
+    #"En-têtes promus",
+    {
+        {"commande_id", type text}, {"date_commande", type date},
+        {"region", type text}, {"segment", type text},
+        {"categorie", type text}, {"sous_categorie", type text},
+        {"produit", type text}, {"quantite", Int64.Type},
+        {"remise", type number}, {"ventes", type number},
+        {"cout", type number}, {"marge", type number}
+    },
+    "en-US"
+)
+\end{lstlisting}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/power_query.png}
+\caption{L'éditeur Power Query sur la requête \texttt{ventes} : les trois étapes appliquées (Source, En-têtes promus, Type modifié) et la formule de l'étape \og Type modifié\fg{} dans la barre du haut. Les colonnes ont bien leur type (texte, date).}
+\end{figure}
+
+C'est une erreur classique quand on travaille sur un poste en français avec des fichiers exportés depuis un outil en anglais, et c'est pour ça que je l'ai documentée.
+
+\subsection{Les types de l'apprentissage}
+
+Pour \texttt{apprentissage.csv} : \texttt{annee}, \texttt{age} et \texttt{rompu} en nombre entier, \texttt{npec} en nombre décimal, le reste en texte.
+
+\section{Le modèle et les mesures DAX}
+
+Chaque rapport n'a qu'une table (\texttt{ventes} ou \texttt{apprentissage}). Avec un seul fichier plat, un schéma en étoile n'apporte pas grand-chose ici. Les calculs passent par des colonnes calculées pour les dates et par des mesures pour les indicateurs.
+
+\subsection{Ventes : colonnes de date}
+
+\begin{lstlisting}
+Annee   = YEAR(ventes[date_commande])
+MoisNum = MONTH(ventes[date_commande])
+Mois    = FORMAT(ventes[date_commande], "MMMM")
+\end{lstlisting}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/colonnes_calculees.png}
+\caption{Vue Tableau : la colonne calculée \texttt{Mois} sélectionnée, sa formule DAX dans la barre de formule, et les colonnes \texttt{Annee} et \texttt{MoisNum} juste à côté. Le bouton \og Trier par colonne\fg{} est dans le ruban.}
+\end{figure}
+
+La colonne \texttt{Mois} donne le nom du mois en toutes lettres. Sans rien faire, Power BI la trie par ordre alphabétique (août, avril, décembre\dots). Je l'ai triée par \texttt{MoisNum} (Outils de colonne, Trier par colonne) pour avoir l'ordre du calendrier sur la courbe.
+
+\subsection{Ventes : mesures}
+
+\begin{lstlisting}
+CA Total      = SUM(ventes[ventes])
+Cout Total    = SUM(ventes[cout])
+Marge Totale  = SUM(ventes[marge])
+Taux de marge = DIVIDE([Marge Totale], [CA Total])
+\end{lstlisting}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/mesure_taux_marge.png}
+\caption{La mesure \texttt{Taux de marge} sélectionnée : sa formule \texttt{DIVIDE} dans la barre de formule et, dans le ruban, le format Pourcentage avec 2 décimales. Dans le volet Données, les mesures ont une icône de calculatrice, les colonnes calculées une icône de tableau avec $f_x$.}
+\end{figure}
+
+J'utilise \texttt{DIVIDE} plutôt que l'opérateur \texttt{/} parce qu'il renvoie un vide au lieu d'une erreur quand le dénominateur vaut zéro (par exemple quand un filtre ne laisse aucune vente). Le taux de marge est formaté en pourcentage.
+
+\subsection{Apprentissage : mesures}
+
+\begin{lstlisting}
+Nb contrats     = COUNTROWS(apprentissage)
+Taux de rupture = DIVIDE(SUM(apprentissage[rompu]), [Nb contrats])
+Feminisation    = DIVIDE(
+                    CALCULATE([Nb contrats], apprentissage[genre] = "Femme"),
+                    [Nb contrats])
+Age moyen       = AVERAGE(apprentissage[age])
+NPEC moyen      = AVERAGE(apprentissage[npec])
+\end{lstlisting}
+
+\subsection{Le point métier : le taux de rupture sur les totaux}
+
+C'est le point auquel je tiens le plus dans ce projet. Un taux de rupture doit se calculer sur les totaux : le nombre de ruptures divisé par le nombre de contrats. Il ne faut jamais faire la moyenne des taux de chaque niveau ou de chaque OPCO, parce que les groupes n'ont pas la même taille.
+
+Prenons un exemple simple : un niveau avec 100 contrats et 30 ruptures (30\,\%), et un autre avec 1\,000 contrats et 100 ruptures (10\,\%). La moyenne des deux taux donne 20\,\%, alors que le vrai taux global est $130 / 1\,100 \approx 11{,}8\,\%$.
+
+Avec la mesure \texttt{DIVIDE(SUM(rompu), [Nb contrats])}, Power BI recalcule le taux dans chaque contexte de filtre. La ligne de total du tableau affiche donc le bon taux global (17,5\,\%), et pas une moyenne des lignes. C'est exactement le genre d'erreur que je dois aussi éviter dans les tableaux de bord que je fais en alternance sous Superset : la règle est la même, quel que soit l'outil.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/zoom_tableau_apprentissage.png}
+\caption{Le tableau par niveau du rapport Apprentissage : le taux de rupture de la ligne Total (17,5\,\%) est recalculé sur l'ensemble des contrats, ce n'est pas la moyenne des cinq lignes.}
+\end{figure}
+
+La féminisation suit la même logique : \texttt{CALCULATE} compte les contrats de femmes dans le contexte courant, puis on divise par le nombre total de contrats de ce même contexte.
+
+\section{La mise en page}
+
+\subsection{Le principe}
+
+Le rendu repose sur une grille simple, la même pour les deux rapports, sur une page de $1\,920 \times 1\,080$ pixels :
+\begin{enumerate}
+  \item \textbf{le bandeau} : à gauche une barre verticale violette et le titre avec une ligne de sous-titre grise ; à droite les quatre filtres ;
+  \item \textbf{les tuiles d'indicateurs} sur toute la largeur (trois pour les ventes, quatre pour l'apprentissage), de même hauteur ;
+  \item \textbf{trois graphiques} sur une ligne, à la même hauteur ;
+  \item \textbf{le tableau de détail} en bas, sur toute la largeur.
+\end{enumerate}
+
+Tous les blocs ont une marge de 24 pixels sur les bords de la page et un écart de 16 à 18 pixels entre eux. C'est ce qui donne l'effet \og grille\fg{} propre : les bords des tuiles, des graphiques et du tableau tombent sur les mêmes lignes verticales.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+Bloc (rapport Ventes) & x & y & largeur & hauteur \\
+\midrule
+Titre et sous-titre & 40 & 14 & 900 & 92 \\
+Filtres (Année, Région, Catégorie, Segment) & 1\,000 à 1\,690 & 18 & 214 & 80 \\
+Tuiles CA, Marge, Taux de marge & 24, 654, 1\,284 & 120 & 612 & 150 \\
+Courbe CA par mois & 24 & 290 & 760 & 410 \\
+Anneau par catégorie & 802 & 290 & 520 & 410 \\
+Barres CA et marge par produit & 1\,340 & 290 & 556 & 410 \\
+Tableau de détail & 24 & 720 & 1\,872 & 340 \\
+\bottomrule
+\end{tabular}
+\caption{Position des blocs sur la page du rapport Ventes (en pixels)}
+\end{table}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/zoom_bandeau.png}
+\caption{Le bandeau du rapport Ventes : la barre violette, le titre et le sous-titre à gauche, les quatre filtres à droite (curseur pour l'année, listes déroulantes pour les autres).}
+\end{figure}
+
+\subsection{Le thème}
+
+Le style vient d'un thème JSON (\texttt{theme-dashboards-mell.json}) que j'ai importé dans les deux rapports :
+\begin{itemize}
+  \item une palette violet (\#6C5CE7), teal (\#00B8A9), ambre (\#F6A609) et rose (\#E84A5F) ;
+  \item un fond de page gris très clair (\#F5F6FA) et des blocs blancs ;
+  \item des bordures arrondies (rayon 14), une ombre légère sous chaque bloc ;
+  \item des titres en Segoe UI Semibold.
+\end{itemize}
+
+Comme le style est défini une seule fois dans le thème, je n'ai pas eu à formater chaque visuel à la main, et les deux rapports ont exactement la même identité visuelle.
+
+\subsection{Les filtres}
+
+Les filtres sont des segments (slicers) en liste déroulante, sauf l'année qui est un curseur \og Entre\fg{} pour choisir une période. Ils filtrent tous les visuels de la page. Pour les ventes : Année, Région, Catégorie, Segment. Pour l'apprentissage : Année, Région, OPCO, Genre.
+
+\subsection{Le tableau de détail}
+
+Par défaut, Power BI dessine des colonnes très étroites, collées à gauche, même quand le visuel prend toute la largeur. J'ai fixé la largeur de chaque colonne pour que le tableau occupe toute la largeur du bloc, et j'ai passé le texte des valeurs, des en-têtes et du total en taille 12 pour qu'il reste lisible.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/zoom_tableau_ventes.png}
+\caption{Le tableau de détail du rapport Ventes après réglage de la largeur des colonnes : il occupe toute la largeur du bloc, avec la ligne de total en bas.}
+\end{figure}
+
+\section{Le résultat}
+
+\subsection{Tableau de bord Ventes}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/ventes.png}
+\caption{Le tableau de bord Ventes dans Power BI Desktop}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Tuiles} : chiffre d'affaires total (1,9 M), marge totale (518 K) et taux de marge (27,21\,\%) sur les trois ans.
+  \item \textbf{Courbe du CA par mois} : on retrouve la saisonnalité mise dans les données, avec un creux en été et une forte hausse en fin d'année.
+  \item \textbf{Anneau} : l'informatique pèse environ 64\,\% du CA, le mobilier 30\,\% et les fournitures moins de 6\,\%. C'est logique, les fournitures ont un prix unitaire très faible.
+  \item \textbf{Barres par produit} : les ordinateurs portables et fixes font le plus de CA, mais avec une marge plus faible en proportion que le mobilier.
+  \item \textbf{Tableau} : le détail par produit, avec la ligne de total.
+\end{itemize}
+
+\subsection{Tableau de bord Apprentissage}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/apprentissage.png}
+\caption{Le tableau de bord Apprentissage dans Power BI Desktop}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Tuiles} : 5\,000 contrats, 17,5\,\% de taux de rupture, 35,2\,\% de féminisation, 20 ans d'âge moyen.
+  \item \textbf{Contrats par année} : un peu plus de 1\,000 contrats en 2022, puis environ 1\,300 à 1\,400 par an.
+  \item \textbf{Anneau par niveau} : le niveau 5 (BTS, BUT 1 et 2) est le plus représenté.
+  \item \textbf{Taux de rupture par OPCO} : les écarts entre OPCO sont faibles, autour de 17 à 18\,\%. C'est normal ici, puisque l'OPCO est tiré au hasard dans le générateur. Sur des données réelles, ce visuel servirait justement à repérer un OPCO qui s'écarte.
+  \item \textbf{Tableau par niveau} : on voit bien la rupture qui baisse quand le niveau monte, de 30,5\,\% en CAP à 7,3\,\% en niveau 7, avec le bon taux global de 17,5\,\% sur la ligne de total.
+\end{itemize}
+
+\section{Bilan et limites}
+
+\subsection{Ce que ce projet m'a apporté}
+
+\begin{itemize}
+  \item Un rapport Power BI complet, mené de bout en bout sur mes propres données : import, nettoyage dans Power Query, colonnes calculées, mesures DAX, visuels, thème.
+  \item Des mesures DAX qui restent justes dans tous les contextes de filtre, sur chaque ligne comme sur le total, en particulier pour les taux.
+  \item Une mise en page travaillée avec une grille et un thème commun, pour que les deux tableaux de bord aient la même identité visuelle.
+  \item Deux générateurs de données synthétiques en Python, qui rendent le projet publiable et reproductible.
+\end{itemize}
+
+\subsection{Limites}
+
+\begin{itemize}
+  \item Les données sont synthétiques : les chiffres montrent que le tableau de bord fonctionne, pas une réalité économique.
+  \item Chaque rapport repose sur une seule table plate. Sur un vrai projet, je séparerais une table de faits et des dimensions (date, produit, région) en schéma en étoile, avec une vraie table de dates.
+  \item Le rapport tient sur une seule page. On pourrait ajouter une page de détail par région ou par formation, avec une navigation par boutons.
+\end{itemize}
+
+\section{Organisation du dépôt}
+
+\begin{lstlisting}
+dashboard-powerbi/
+  theme-dashboards-mell.json     le thème commun
+  ventes/
+    ventes.pbix                  le rapport Power BI
+    dashboard-ventes.html        la version web
+    data/ventes.csv              4 200 lignes
+    src/generer_ventes.py        le générateur
+    GUIDE_POWERBI.md             le guide de construction
+  apprentissage/
+    apprentissage.pbix
+    dashboard-apprentissage.html
+    data/apprentissage.csv       5 000 contrats
+    src/generer_apprentissage.py
+    GUIDE_POWERBI.md
+\end{lstlisting}
+
+Pour tout refaire depuis zéro : lancer le script Python du dossier \texttt{src/} pour réécrire le CSV, puis suivre le \texttt{GUIDE\_POWERBI.md} du dossier. Pour simplement voir le résultat : ouvrir le \texttt{.pbix} avec Power BI Desktop, ou la page HTML dans un navigateur.
+
+\end{document}

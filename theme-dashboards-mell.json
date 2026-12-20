@@ -1,0 +1,79 @@
+{
+  "name": "Ventes 2026 - Mell",
+  "dataColors": [
+    "#6C5CE7",
+    "#00B8A9",
+    "#F6A609",
+    "#E84A5F",
+    "#4C6FFF",
+    "#9B8CFF",
+    "#2BC4B6",
+    "#FFC861"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#2B2D42",
+  "tableAccent": "#6C5CE7",
+  "maximum": "#6C5CE7",
+  "minimum": "#E84A5F",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 14,
+      "color": "#2B2D42"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 12,
+      "color": "#6B6F82"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 11,
+      "color": "#6B6F82"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 32,
+      "color": "#2B2D42"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          { "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }
+        ],
+        "border": [
+          { "show": true, "color": { "solid": { "color": "#ECECF2" } }, "radius": 14 }
+        ],
+        "dropShadow": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#2B2D42" } },
+            "transparency": 92,
+            "angle": 90,
+            "shadowSpread": 3,
+            "shadowBlur": 10,
+            "preset": "Custom"
+          }
+        ],
+        "title": [
+          {
+            "show": true,
+            "fontColor": { "solid": { "color": "#2B2D42" } },
+            "fontSize": 13,
+            "fontFamily": "Segoe UI Semibold",
+            "alignment": "left"
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          { "color": { "solid": { "color": "#F5F6FA" } }, "transparency": 0 }
+        ]
+      }
+    }
+  }
+}

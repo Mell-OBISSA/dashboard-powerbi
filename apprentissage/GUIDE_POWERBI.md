@@ -1,62 +1,105 @@
-# Guide de construction du tableau de bord Power BI (apprentissage)
+# Guide Power BI : Tableau de Bord Apprentissage
 
-Ce guide documente, étape par étape, le montage du tableau de bord sous Power BI Desktop à partir du fichier `data/apprentissage.csv`. Il suit des indicateurs du suivi de contrats d'apprentissage : volume, taux de rupture, féminisation, âge, prise en charge.
+Ce guide reproduit dans Power BI Desktop, à l'identique, la version web du tableau de bord apprentissage. Même données, mêmes indicateurs, mêmes graphiques, même mise en page.
+
+Données utilisées : `data/apprentissage.csv` (déjà dans ce dossier). Colonnes : contrat_id, annee, niveau, formation, region, opco, genre, age, rqth, statut, rompu, npec. La colonne `rompu` vaut 1 si le contrat a été rompu, 0 sinon.
 
 ## 1. Importer les données
 
-1. Power BI Desktop, onglet **Accueil** > **Obtenir les données** > **Texte/CSV**, choisir `data/apprentissage.csv`.
-2. Vérifier l'encodage (65001 : Unicode UTF-8), puis **Transformer les données**.
-3. Vérifier les types :
-   - `annee`, `age` en **Nombre entier**,
-   - `rompu` en **Nombre entier** (0 ou 1),
-   - `npec` en **Nombre décimal**,
-   - le reste en **Texte**.
-4. **Fermer et appliquer**.
+1. Accueil > Obtenir les données > Texte/CSV, choisis `apprentissage.csv`, puis Transformer les données.
+2. Types : annee en Nombre entier, age en Nombre entier, rompu en Nombre entier, npec en Nombre décimal, le reste en Texte.
+3. Fermer et appliquer. La table s'appelle `apprentissage`.
 
-## 2. Créer les mesures
+## 2. Mesures
 
-Le point important de ce tableau : **le taux de rupture se calcule sur les totaux**, somme des ruptures divisée par somme des contrats, jamais en moyenne de taux par ligne. La mesure DAX ci-dessous le garantit, quel que soit le niveau de filtre.
+Le point clé de ce tableau : le taux de rupture se calcule sur les totaux (somme des ruptures divisée par le nombre de contrats), jamais en moyenne de taux. La formule ci-dessous le fait correctement.
 
-Créer une table `Mesures` (**Entrer des données**, laisser une colonne vide), puis pour chaque mesure, clic droit > **Nouvelle mesure** :
+Modélisation > Nouvelle mesure, une par une :
 
 ```DAX
-Nombre de contrats = COUNTROWS(apprentissage)
-Contrats rompus = SUM(apprentissage[rompu])
-Taux de rupture % = DIVIDE([Contrats rompus], [Nombre de contrats])
+Nb contrats = COUNTROWS(apprentissage)
+```
 
-Contrats femmes = CALCULATE([Nombre de contrats], apprentissage[genre] = "Femme")
-Taux de feminisation % = DIVIDE([Contrats femmes], [Nombre de contrats])
+```DAX
+Taux de rupture = DIVIDE(SUM(apprentissage[rompu]), [Nb contrats])
+```
 
-Contrats RQTH = CALCULATE([Nombre de contrats], apprentissage[rqth] = "Oui")
-Part RQTH % = DIVIDE([Contrats RQTH], [Nombre de contrats])
+```DAX
+Feminisation = DIVIDE(
+    CALCULATE([Nb contrats], apprentissage[genre] = "Femme"),
+    [Nb contrats]
+)
+```
 
+```DAX
 Age moyen = AVERAGE(apprentissage[age])
+```
+
+```DAX
 NPEC moyen = AVERAGE(apprentissage[npec])
 ```
 
-Mise en forme : les mesures en `%` en **Pourcentage** (une décimale) ; `NPEC moyen` en **Monétaire €** (zéro décimale) ; `Age moyen` en nombre à une décimale.
+Formate `Taux de rupture` et `Feminisation` en Pourcentage, 1 décimale (Outils de mesure > Format). `Age moyen` en Nombre décimal, 1 décimale. `NPEC moyen` en Nombre entier.
 
-## 3. Page 1 : Vue d'ensemble
+## 3. Appliquer le thème
 
-- **Cartes** : `Nombre de contrats`, `Taux de rupture %`, `Taux de feminisation %`, `Age moyen`.
-- **Histogramme** : axe = `annee`, valeur = `Nombre de contrats`. Titre : « Contrats par année ».
-- **Barres** : axe = `niveau`, valeur = `Taux de rupture %`, trié par taux décroissant. Titre : « Taux de rupture par niveau de diplôme ».
-- **Barres empilées** : axe = `niveau`, valeur = `Nombre de contrats`, légende = `genre`. Titre : « Répartition par niveau et par genre ».
-- **Segments** : `annee`, `region`, `opco`.
+Affichage > Thèmes > Rechercher des thèmes, choisis `theme-dashboards-mell.json` (racine du dossier dashboard-powerbi).
 
-## 4. Page 2 : Rupture et profils
+## 4. Bandeau de titre
 
-- **Barres** : axe = `region`, valeur = `Taux de rupture %`. Titre : « Taux de rupture par région ».
-- **Nuage de points** ou **histogramme** sur l'âge : axe = `age`, valeur = `Nombre de contrats`, pour voir la distribution des âges. Ajouter `Taux de rupture %` en info-bulle.
-- **Tableau** : `formation`, `Nombre de contrats`, `Taux de rupture %`, `Taux de feminisation %`, `NPEC moyen`, trié par nombre de contrats décroissant.
-- **Carte** : `Part RQTH %`, pour garder l'indicateur visible.
+- Zone de texte : `Tableau de Bord Apprentissage` en gras, taille 24.
+- Ligne grise dessous : `Suivi des contrats : rupture, feminisation, age et prise en charge (2022-2025)`.
+- Rectangle fin #6C5CE7 à gauche du titre.
 
-## 5. Vérifier le calcul du taux de rupture
+## 5. Les filtres (slicers)
 
-Point de contrôle important : sélectionner un niveau de diplôme dans un segment, et vérifier que le taux affiché correspond bien à (contrats rompus de ce niveau) / (contrats de ce niveau). Comme la mesure utilise `DIVIDE` sur deux totaux recalculés dans le contexte du filtre, le résultat reste juste à tous les niveaux d'agrégation. Une erreur fréquente serait de créer une colonne « taux » par ligne puis d'en faire la moyenne : cela donnerait un chiffre faux dès qu'on agrège.
+Quatre segments, tous en Liste déroulante :
 
-## 6. Mise en forme et export
+- `annee`
+- `region`
+- `opco`
+- `niveau`
 
-- Thème sobre, une couleur d'accent, un titre par page et par visuel.
-- Titre général : « Suivi des contrats d'apprentissage, 2022-2025 ».
-- Enregistrer sous `dashboard-apprentissage.pbix` dans ce dossier, puis exporter en PDF ou faire deux ou trois captures dans `captures/`.
+## 6. Les quatre cartes KPI
+
+Visuel Carte pour chacune :
+
+- Carte 1 : `Nb contrats`.
+- Carte 2 : `Taux de rupture`.
+- Carte 3 : `Feminisation`.
+- Carte 4 : `Age moyen`.
+
+## 7. Contrats par année (barres)
+
+- Visuel Histogramme groupé.
+- Axe X : `annee`. Axe Y : `Nb contrats`.
+- Titre : `Contrats par annee`.
+- Si l'axe n'est pas dans l'ordre, trie par `annee` croissant (les trois points > Trier l'axe).
+
+## 8. Répartition par niveau (donut)
+
+- Visuel Graphique en anneau.
+- Légende : `niveau`. Valeurs : `Nb contrats`.
+- Titre : `Repartition par niveau`.
+
+## 9. Taux de rupture par OPCO (barres horizontales)
+
+- Visuel Graphique à barres groupées.
+- Axe Y : `opco`. Axe X : `Taux de rupture`.
+- Titre : `Taux de rupture par OPCO`.
+- Trie par `Taux de rupture` décroissant.
+
+## 10. Détail par niveau (tableau)
+
+- Visuel Table.
+- Colonnes : `niveau`, puis `Nb contrats`, `Taux de rupture`, `Feminisation`, `Age moyen`, `NPEC moyen`.
+- Titre : `Detail par niveau de formation`.
+- Format > Total : activé. La ligne de total affichera le bon taux de rupture global, car la mesure se recalcule sur l'ensemble.
+
+## 11. Mise en page
+
+Comme la version web : titre, quatre segments, quatre cartes KPI, puis barres + donut + barres horizontales, et le tableau en bas sur toute la largeur.
+
+## 12. Enregistrer pour GitHub
+
+Fichier > Enregistrer sous > `apprentissage.pbix`, dans ce dossier (`dashboard-powerbi/apprentissage/`). Puis `git add .`, `git commit`, `git push` depuis `dashboard-powerbi`.

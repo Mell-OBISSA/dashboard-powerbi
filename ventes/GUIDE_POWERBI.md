@@ -1,84 +1,119 @@
-# Guide de construction du tableau de bord Power BI (ventes)
+# Guide Power BI : Tableau de Bord Ventes
 
-Ce guide documente, étape par étape, le montage du tableau de bord sous Power BI Desktop à partir du fichier `data/ventes.csv`.
+Ce guide reproduit dans Power BI Desktop, à l'identique, la version web du tableau de bord ventes. Même données, mêmes indicateurs, mêmes graphiques, même mise en page.
+
+Données utilisées : `data/ventes.csv` (déjà dans ce dossier). Colonnes : commande_id, date_commande, region, segment, categorie, sous_categorie, produit, quantite, remise, ventes, cout, marge.
 
 ## 1. Importer les données
 
-1. Power BI Desktop, onglet **Accueil** > **Obtenir les données** > **Texte/CSV**, choisir `data/ventes.csv`.
-2. Dans l'aperçu, vérifier l'encodage (65001 : Unicode UTF-8) puis **Transformer les données** pour ouvrir l'éditeur Power Query.
-3. Vérifier les types de colonnes :
-   - `date_commande` en **Date**,
-   - `ventes`, `cout`, `marge`, `remise` en **Nombre décimal**,
-   - `quantite` en **Nombre entier**,
-   - le reste en **Texte**.
-4. **Fermer et appliquer**.
+1. Power BI Desktop > Accueil > Obtenir les données > Texte/CSV.
+2. Choisis `ventes.csv`, puis Transformer les données.
+3. Vérifie les types : date_commande en Date, ventes/cout/marge/remise en Nombre décimal, quantite en Nombre entier, le reste en Texte.
+4. Accueil > Fermer et appliquer. La table s'appelle `ventes`.
 
-## 2. Créer une table de dates
+## 2. Colonnes de date
 
-Une table de dates dédiée permet les comparaisons dans le temps. Onglet **Modélisation** > **Nouvelle table** :
+Vue Données, table `ventes`, Modélisation > Nouvelle colonne, trois colonnes :
 
 ```DAX
-Calendrier =
-ADDCOLUMNS(
-    CALENDAR(DATE(2023,1,1), DATE(2025,12,31)),
-    "Annee", YEAR([Date]),
-    "Mois", FORMAT([Date], "MMM"),
-    "NumMois", MONTH([Date]),
-    "Trimestre", "T" & FORMAT([Date], "Q"),
-    "AnneeMois", FORMAT([Date], "YYYY-MM")
-)
+Annee = YEAR(ventes[date_commande])
 ```
-
-Sélectionner la table `Calendrier`, onglet **Outils de table** > **Marquer comme table de dates**, colonne `Date`.
-
-Trier le mois correctement : sélectionner la colonne `Mois` > **Trier par colonne** > `NumMois`.
-
-## 3. Relier les tables
-
-Dans la vue **Modèle**, relier `ventes[date_commande]` à `Calendrier[Date]` (relation plusieurs-à-un, sens unique).
-
-## 4. Créer les mesures
-
-Créer une table vide pour ranger les mesures : **Entrer des données**, table nommée `Mesures` (laisser une colonne vide). Puis, pour chaque mesure, clic droit sur `Mesures` > **Nouvelle mesure** :
 
 ```DAX
-CA = SUM(ventes[ventes])
-Marge = SUM(ventes[marge])
-Cout total = SUM(ventes[cout])
-Taux de marge % = DIVIDE([Marge], [CA])
-Quantite vendue = SUM(ventes[quantite])
-Nombre de commandes = DISTINCTCOUNT(ventes[commande_id])
-Panier moyen = DIVIDE([CA], [Nombre de commandes])
-CA annee precedente = CALCULATE([CA], SAMEPERIODLASTYEAR(Calendrier[Date]))
-Croissance CA % = DIVIDE([CA] - [CA annee precedente], [CA annee precedente])
+MoisNum = MONTH(ventes[date_commande])
 ```
 
-Mettre en forme : sélectionner `CA`, `Marge`, `Cout total`, `Panier moyen` > format **Monétaire €**, zéro décimale. `Taux de marge %` et `Croissance CA %` > format **Pourcentage**, une décimale.
+```DAX
+Mois = FORMAT(ventes[date_commande], "MMMM")
+```
 
-## 5. Page 1 : Vue d'ensemble
+Puis sélectionne la colonne `Mois` > Outils de colonne > Trier par colonne > `MoisNum`. Les mois seront dans l'ordre du calendrier.
 
-- **Quatre cartes** (visuel *Carte*) en haut : `CA`, `Marge`, `Taux de marge %`, `Nombre de commandes`.
-- **Courbe** : visuel *Graphique en courbes*. Axe X = `Calendrier[AnneeMois]`, valeurs = `CA` et `CA annee precedente`. Titre : « Chiffre d'affaires par mois, comparé à l'année précédente ».
-- **Histogramme** : *Histogramme empilé*. Axe = `categorie`, valeur = `CA`. Titre : « CA par catégorie ».
-- **Barres** : *Graphique à barres groupées*. Axe = `region`, valeur = `CA`, trié par CA décroissant. Titre : « CA par région ».
-- **Segments** (slicers) sur le côté : `Calendrier[Annee]`, `region`, `categorie`.
+## 3. Mesures
 
-## 6. Page 2 : Détail produits
+Modélisation > Nouvelle mesure, une par une :
 
-- **Tableau** : colonnes `produit`, `CA`, `Marge`, `Taux de marge %`, `Quantite vendue`, trié par `CA` décroissant. Ajouter une mise en forme conditionnelle (barre de données) sur `CA`.
-- **Treemap** : groupe = `sous_categorie`, valeur = `Marge`. Titre : « Marge par sous-catégorie ».
-- **Anneau** (*donut*) : légende = `segment`, valeur = `CA`. Titre : « Répartition du CA par segment client ».
-- Reporter les mêmes segments (`Annee`, `region`) pour une navigation cohérente.
+```DAX
+CA Total = SUM(ventes[ventes])
+```
 
-## 7. Mise en forme
+```DAX
+Cout Total = SUM(ventes[cout])
+```
 
-- Appliquer un thème sobre (onglet **Affichage** > **Thèmes**), une couleur d'accent unique.
-- Donner un titre clair à chaque page et à chaque visuel.
-- Ajouter en haut un titre général : « Tableau de bord des ventes, 2023-2025 ».
+```DAX
+Marge Totale = SUM(ventes[marge])
+```
 
-## 8. Enregistrer et exporter
+```DAX
+Taux de marge = DIVIDE([Marge Totale], [CA Total])
+```
 
-1. Enregistrer sous `dashboard-ventes.pbix` dans ce dossier.
-2. **Fichier** > **Exporter** > **PDF**, ou faire deux ou trois captures d'écran des pages, à placer dans `captures/`.
+Sélectionne `Taux de marge` > Outils de mesure > Format > Pourcentage, 1 décimale. Il affichera 27,0 %.
 
-Le dépôt réunit le jeu de données, le générateur, ce guide, le fichier Power BI et les captures du rendu.
+## 4. Appliquer le thème
+
+Affichage > Thèmes > Rechercher des thèmes, choisis `theme-dashboards-mell.json` (à la racine du dossier dashboard-powerbi). Fond clair, cartes arrondies, palette violet, teal, ambre.
+
+## 5. Bandeau de titre
+
+- Insérer > Zone de texte : `Tableau de Bord Ventes` en gras, taille 24.
+- Dessous, ligne grise plus petite : `Chiffre d'affaires, marge et repartition par categorie, produit et region (2023-2025)`.
+- Insérer > Formes > Rectangle fin et haut, couleur #6C5CE7, à gauche du titre.
+
+## 6. Les filtres (slicers)
+
+Quatre segments alignés sous le titre. Pour chacun : zone vide > visuel Segment > glisser le champ.
+
+- `Annee` : style Liste déroulante. Ouvre-le et sélectionne 2025 par défaut (comme la version web).
+- `region` : Liste déroulante.
+- `categorie` : Liste déroulante.
+- `segment` : Liste déroulante.
+
+## 7. Les trois cartes KPI
+
+Visuel Carte pour chacune :
+
+- Carte 1 : mesure `CA Total`.
+- Carte 2 : mesure `Marge Totale`.
+- Carte 3 : mesure `Taux de marge`.
+
+Pour l'affichage des grands nombres : Carte > Format > Valeur d'appel > Unités d'affichage. Mets Milliers pour obtenir le rendu 714,6 K, ou Aucune pour le nombre complet. Le `Taux de marge` reste en pourcentage.
+
+## 8. CA par mois (courbe)
+
+- Visuel Graphique en courbes.
+- Axe X : `Mois`. Axe Y : `CA Total`.
+- Titre : `CA par mois`.
+
+## 9. Répartition du CA par catégorie (donut)
+
+- Visuel Graphique en anneau.
+- Légende : `categorie`. Valeurs : `CA Total`.
+- Titre : `Repartition du CA par categorie`.
+- Format > Étiquettes de détail : affiche la valeur et le pourcentage.
+
+## 10. CA et marge par produit (barres horizontales)
+
+- Visuel Graphique à barres groupées.
+- Axe Y : `produit`.
+- Axe X : glisse `CA Total` puis `Marge Totale` (deux séries).
+- Titre : `CA et marge par produit`.
+- Les trois points du visuel > Trier l'axe > par `CA Total`, décroissant.
+- Pour n'afficher que les premiers produits comme la version web, tu peux ajouter un filtre de type N premiers (volet Filtres > produit > Filtrage N premiers > Haut 8 par CA Total).
+
+## 11. Détail par produit (tableau)
+
+- Visuel Table.
+- Colonnes dans cet ordre : `produit`, `categorie`, puis les mesures `CA Total`, `Cout Total`, `Marge Totale`, `Taux de marge`.
+- Titre : `Detail par produit`.
+- Format > Total : activé, pour la ligne de totaux en bas.
+- Trie la colonne CA Total en décroissant (clic sur l'en-tête de colonne).
+
+## 12. Mise en page
+
+Dispose comme la version web : titre en haut, les quatre segments sur une ligne, les trois cartes KPI, puis courbe + donut + barres sur une ligne, et le tableau en bas sur toute la largeur. Sélectionne plusieurs visuels avec Ctrl, puis Format > Aligner pour un rendu propre.
+
+## 13. Enregistrer pour GitHub
+
+Fichier > Enregistrer sous > `ventes.pbix`, dans ce dossier (`dashboard-powerbi/ventes/`). Ensuite, depuis `dashboard-powerbi` : `git add .` puis `git commit` et `git push`.
